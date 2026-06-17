@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>实验十三 JS放大镜特效</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            padding: 100px;
+            display: flex;
+            justify-content: center;
+            background: #f5f5f5;
+        }
+        /* 原图容器 */
+        .img-box {
+            position: relative;
+            width: 400px;
+            height: 300px;
+            cursor: crosshair;
+            overflow: hidden;
+            border: 2px solid #ccc;
+        }
+        .small-img {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        /* 移动遮罩层 */
+        .mask {
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 150, 0.4);
+            border: 1px solid #ff9900;
+            position: absolute;
+            display: none;
+            pointer-events: none;
+        }
+        /* 右侧放大预览窗口 */
+        .big-box {
+            width: 400px;
+            height: 300px;
+            border: 2px solid #ccc;
+            overflow: hidden;
+            position: relative;
+            margin-left: 30px;
+            display: none;
+        }
+        .big-img {
+            position: absolute;
+        }
+    </style>
+</head>
+<body>
+    <!-- 原图区域 -->
+    <div class="img-box">
+        <img class="small-img" src="img/sl.jpg" alt="原图">
+        <div class="mask"></div>
+    </div>
+    <!-- 放大镜预览区域 -->
+    <div class="big-box">
+        <img class="big-img" src="img/sl.jpg" alt="放大图">
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const imgBox = document.querySelector('.img-box');
+        const mask = document.querySelector('.mask');
+        const bigBox = document.querySelector('.big-box');
+        const smallImg = document.querySelector('.small-img');
+        const bigImg = document.querySelector('.big-img');
+
+        // 基础缩放倍数
+        let scale = 2;
+        // 遮罩尺寸
+        const maskW = mask.offsetWidth;
+        const maskH = mask.offsetHeight;
+        // 大图容器尺寸
+        const bigW = bigBox.offsetWidth;
+        const bigH = bigBox.offsetHeight;
+
+        // 鼠标移入：显示遮罩和放大窗口
+        imgBox.addEventListener('mouseenter', () => {
+            mask.style.display = 'block';
+            bigBox.style.display = 'block';
+            updateBigImgSize();
+        })
+
+        // 鼠标移出：隐藏
+        imgBox.addEventListener('mouseleave', () => {
+            mask.style.display = 'none';
+            bigBox.style.display = 'none';
+        })
+
+        // 鼠标移动 遮罩跟随 + 大图同步偏移
+        imgBox.addEventListener('mousemove', (e) => {
+            // 获取容器内坐标
+            const rect = imgBox.getBoundingClientRect();
+            let x = e.clientX - rect.left;
+            let y = e.clientY - rect.top;
+
+            // 限制遮罩不超出图片边界
+            let maskX = x - maskW / 2;
+            let maskY = y - maskH / 2;
+            if(maskX < 0) maskX = 0;
+            if(maskY < 0) maskY = 0;
+            if(maskX > imgBox.offsetWidth - maskW) maskX = imgBox.offsetWidth - maskW;
+            if(maskY > imgBox.offsetHeight - maskH) maskY = imgBox.offsetHeight - maskH;
+
+            // 更新遮罩位置
+            mask.style.left = maskX + 'px';
+            mask.style.top = maskY + 'px';
+
+            // 大图反向偏移
+            bigImg.style.left = -maskX * scale + 'px';
+            bigImg.style.top = -maskY * scale + 'px';
+        })
+
+        // 鼠标滚轮：放大缩小
+        imgBox.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            // 滚轮向下缩小，向上放大
+            if(e.deltaY < 0) {
+                scale += 0.2;
+            } else {
+                scale -= 0.2;
+            }
+            // 限制缩放区间，防止过小/过大
+            if(scale < 1) scale = 1;
+            if(scale > 5) scale = 5;
+            updateBigImgSize();
+        })
+
+        // 更新大图尺寸函数
+        function updateBigImgSize() {
+            bigImg.style.width = smallImg.offsetWidth * scale + 'px';
+            bigImg.style.height = smallImg.offsetHeight * scale + 'px';
+        }
+    </script>
+</body>
+</html>
